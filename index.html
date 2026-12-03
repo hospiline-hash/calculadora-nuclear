@@ -321,6 +321,21 @@
     }
 
     // --- SOLICITAR CADASTRO (COM LIMPEZA DE CAMPOS) ---
+    function mensagemErroFirebase(error) {
+        const code = error && error.code ? error.code : '';
+        const map = {
+            'auth/email-already-in-use': 'Este e-mail já está cadastrado. Se você já solicitou acesso, aguarde a aprovação; se já foi aprovado, faça login.',
+            'auth/weak-password': 'Senha muito fraca. Use pelo menos 6 caracteres.',
+            'auth/invalid-email': 'E-mail inválido. Verifique o endereço digitado.',
+            'auth/network-request-failed': 'Falha de conexão. Verifique sua internet e tente novamente.',
+            'auth/too-many-requests': 'Muitas tentativas. Aguarde alguns minutos e tente novamente.',
+            'PERMISSION_DENIED': 'Sem permissão para gravar no banco de dados. Avise o administrador (regras do Firebase).'
+        };
+        if (map[code]) return map[code];
+        if (error && /permission_denied/i.test(error.message || '')) return map['PERMISSION_DENIED'];
+        return 'Erro ao cadastrar: ' + (error && error.message ? error.message : error) + (code ? ' [' + code + ']' : '');
+    }
+
     async function solicitarCadastroFirebase() {
         const email = document.getElementById('regEmail').value.trim();
         const senha = document.getElementById('regSenha').value;
@@ -334,49 +349,100 @@
             return;
         }
 
-        try {
-            const userCredential = await window.fbCreateUser(window.fbAuth, email, senha);
-            const uid = userCredential.user.uid;
+        const dadosUsuario = (uid) => ({
+            uid, email, nome, telefone,
+            status: 'Pendente',
+            dataCadastro: new Date().toLocaleDateString('pt-BR')
+        });
 
-            const userRef = window.fbRef(window.fbDb, 'usuarios/' + uid);
-            await window.fbSet(userRef, {
-                uid, email, nome, telefone,
-                status: 'Pendente',
-                dataCadastro: new Date().toLocaleDateString('pt-BR')
-            });
-
+        const finalizarSucesso = async (texto) => {
             msgEl.className = "msg success";
-            msgEl.innerText = "Solicitação enviada com sucesso! Aguarde aprovação do administrador.";
-            
+            msgEl.innerText = texto;
+
             // Limpa os campos do formulário
             document.getElementById('regNome').value = "";
             document.getElementById('regEmail').value = "";
             document.getElementById('regTelefone').value = "";
             document.getElementById('regSenha').value = "";
-            
+
             // Reseta a barra de força da senha
             document.getElementById('strengthProgress').style.width = '0%';
             document.getElementById('strengthHint').innerText = 'Digite uma senha forte.';
 
             // Desloga o cliente para não bugar a sessão
-            await window.fbSignOut(window.fbAuth);
+            try { await window.fbSignOut(window.fbAuth); } catch (e) {}
 
-            // Opcional: Esconder o formulário após o envio
             setTimeout(() => {
                 alternarFormularioCadastro(); // Fecha o formulário
-            }, 2500); // 2.5 segundos para o usuário ler a mensagem
+            }, 2500);
+        };
+
+        try {
+            let userCredential;
+            try {
+                userCredential = await window.fbCreateUser(window.fbAuth, email, senha);
+            } catch (error) {
+                console.error('[Cadastro] Erro no Authentication:', error.code, error.message);
+
+                // E-mail já existe no Auth: pode ser conta "órfã" (sem registro no banco)
+                if (error.code === 'auth/email-already-in-use') {
+                    let cred;
+                    try {
+                        cred = await window.fbSignIn(window.fbAuth, email, senha);
+                    } catch (e2) {
+                        console.error('[Cadastro] Login de recuperação falhou:', e2.code, e2.message);
+                        msgEl.className = "msg error";
+                        msgEl.innerText = mensagemErroFirebase(error);
+                        return;
+                    }
+
+                    const uid = cred.user.uid;
+                    const userRef = window.fbRef(window.fbDb, 'usuarios/' + uid);
+                    const snap = await window.fbGet(userRef);
+
+                    if (!snap.exists()) {
+                        // Conta existia só no Auth: recria o registro como Pendente
+                        await window.fbSet(userRef, dadosUsuario(uid));
+                        await finalizarSucesso("Solicitação enviada com sucesso! Aguarde aprovação do administrador.");
+                    } else {
+                        const status = snap.val().status;
+                        await window.fbSignOut(window.fbAuth);
+                        msgEl.className = "msg error";
+                        msgEl.innerText = status === 'Ativo'
+                            ? "Este e-mail já está aprovado. Faça login normalmente."
+                            : "Este e-mail já possui uma solicitação com status: " + status + ". Aguarde a aprovação.";
+                    }
+                    return;
+                }
+                throw error;
+            }
+
+            const uid = userCredential.user.uid;
+            const userRef = window.fbRef(window.fbDb, 'usuarios/' + uid);
+            try {
+                await window.fbSet(userRef, dadosUsuario(uid));
+            } catch (dbError) {
+                console.error('[Cadastro] Erro ao gravar no banco (usuarios/' + uid + '):', dbError.code, dbError.message);
+                try { await window.fbSignOut(window.fbAuth); } catch (e) {}
+                throw dbError;
+            }
+
+            await finalizarSucesso("Solicitação enviada com sucesso! Aguarde aprovação do administrador.");
 
         } catch (error) {
+            console.error('[Cadastro] Erro:', error);
             msgEl.className = "msg error";
-            msgEl.innerText = "Erro ao cadastrar: " + error.message;
+            msgEl.innerText = mensagemErroFirebase(error);
         }
     }
 
     // --- LOGIN DE CLIENTES ---
     async function fazerLoginFirebase() {
-        const email = document.getElementById('loginEmail').value.trim();
+        const email = document.getElementById('loginEmail').value.trim().toLowerCase();
         const senha = document.getElementById('loginSenha').value;
         const msgEl = document.getElementById('loginMsg');
+        msgEl.className = "msg";
+        msgEl.innerText = "Entrando...";
 
         try {
             const userCredential = await window.fbSignIn(window.fbAuth, email, senha);
@@ -397,8 +463,22 @@
 
             window.location.href = 'calculadora.html';
         } catch (error) {
+            console.error('[Login] Erro:', error.code, error.message);
             msgEl.className = "msg error";
-            msgEl.innerText = "E-mail ou senha incorretos.";
+            const code = error.code || '';
+            if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found' || code === 'auth/invalid-login-credentials') {
+                msgEl.innerText = "E-mail ou senha incorretos.";
+            } else if (code === 'auth/too-many-requests') {
+                msgEl.innerText = "Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo.";
+            } else if (code === 'auth/network-request-failed') {
+                msgEl.innerText = "Falha de conexão. Verifique a internet e tente de novo.";
+            } else if (code === 'auth/invalid-email') {
+                msgEl.innerText = "E-mail inválido. Verifique o endereço digitado.";
+            } else if (/permission_denied/i.test(error.message || '')) {
+                msgEl.innerText = "Login correto, mas sem permissão para ler seu cadastro no banco. Avise o administrador.";
+            } else {
+                msgEl.innerText = "Não foi possível entrar: " + (error.message || error) + (code ? " [" + code + "]" : "");
+            }
         }
     }
 
