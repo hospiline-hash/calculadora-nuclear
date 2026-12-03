@@ -451,6 +451,8 @@
             const userRef = window.fbRef(window.fbDb, 'usuarios/' + uid);
             const snapshot = await window.fbGet(userRef);
 
+            const EMAILS_ADMIN = ['celso.hospiline@gmail.com', 'celso.leonel@hospiline.com.br'];
+
             if (snapshot.exists()) {
                 const dados = snapshot.val();
                 if (dados.status !== 'Ativo') {
@@ -459,6 +461,18 @@
                     await window.fbSignOut(window.fbAuth);
                     return;
                 }
+            } else if (!EMAILS_ADMIN.includes(email)) {
+                // Conta existe no Authentication mas sem registro no banco: recria como Pendente
+                await window.fbSet(userRef, {
+                    uid, email,
+                    nome: email,
+                    status: 'Pendente',
+                    dataCadastro: new Date().toLocaleDateString('pt-BR')
+                });
+                msgEl.className = "msg error";
+                msgEl.innerText = "Sua solicitação foi registrada. Aguarde a aprovação do administrador.";
+                await window.fbSignOut(window.fbAuth);
+                return;
             }
 
             window.location.href = 'calculadora.html';
