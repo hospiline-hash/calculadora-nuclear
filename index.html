@@ -97,6 +97,20 @@
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     @media(max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
     .badge { font-size: 11px; padding: 2px 6px; border-radius: 4px; color: #fff; }
+
+    /* Tela de confirmação do cadastro */
+    .confirmacao-box { text-align: center; padding: 10px 5px; }
+    .confirmacao-box .icone-ok {
+        font-size: 46px; line-height: 1; margin-bottom: 10px;
+    }
+    .confirmacao-box h3 {
+        border-bottom: none; margin: 0 0 12px 0; color: #10b981; font-size: 18px;
+    }
+    .confirmacao-box p { font-size: 14px; color: #334155; line-height: 1.5; margin: 0 0 8px 0; }
+    .confirmacao-box .aviso {
+        background: #fffbeb; border: 1px solid #fde68a; color: #92400e;
+        padding: 10px 12px; border-radius: 6px; font-size: 13px; margin-top: 14px;
+    }
 </style>
 
 <!-- Inicialização do Firebase -->
@@ -204,6 +218,21 @@
 
         <button type="button" class="btn-success" onclick="solicitarCadastroFirebase()">Enviar Solicitação</button>
         <div id="regMsg" class="msg"></div>
+    </div>
+
+    <!-- Tela de confirmação após o envio do cadastro -->
+    <div id="cadastroEnviadoContainer" class="hidden" style="margin-top:20px; border-top:1px dashed #cbd5e1; padding-top:15px;">
+        <div class="confirmacao-box">
+            <div class="icone-ok">✅</div>
+            <h3>Cadastro enviado com sucesso!</h3>
+            <p>Sua solicitação de cadastro foi recebida pelo sistema.</p>
+            <p class="aviso">
+                ⚠️ <strong>Atenção:</strong> o acesso ainda <strong>não está liberado</strong>.
+                Por favor, <strong>nos comunique</strong> (WhatsApp/e-mail) para que possamos
+                <strong>liberar a sua conta</strong>. Assim que for aprovada, você poderá entrar normalmente.
+            </p>
+            <button type="button" class="btn-secondary" onclick="voltarParaLogin()">← Voltar para a tela de login</button>
+        </div>
     </div>
 </div>
 
@@ -336,6 +365,40 @@
         return 'Erro ao cadastrar: ' + (error && error.message ? error.message : error) + (code ? ' [' + code + ']' : '');
     }
 
+    // Limpa os campos do formulário de cadastro e reseta a barra de senha
+    function limparFormularioCadastro() {
+        const nome = document.getElementById('regNome');
+        const email = document.getElementById('regEmail');
+        const tel = document.getElementById('regTelefone');
+        const senha = document.getElementById('regSenha');
+        if (nome) nome.value = "";
+        if (email) email.value = "";
+        if (tel) tel.value = "";
+        if (senha) senha.value = "";
+
+        const bar = document.getElementById('strengthProgress');
+        const hint = document.getElementById('strengthHint');
+        if (bar) bar.style.width = '0%';
+        if (hint) hint.innerText = 'Digite uma senha forte.';
+    }
+
+    // Volta para a tela de login (fecha confirmação e formulário)
+    function voltarParaLogin() {
+        document.getElementById('cadastroEnviadoContainer').classList.add('hidden');
+        document.getElementById('formCadastroContainer').classList.add('hidden');
+        const b = document.getElementById('btnToggleCadastro');
+        if (b) b.innerText = 'Novo Cadastro (Clique para abrir)';
+        limparFormularioCadastro();
+
+        const msgEl = document.getElementById('regMsg');
+        if (msgEl) { msgEl.className = "msg"; msgEl.innerText = ""; }
+        const loginMsg = document.getElementById('loginMsg');
+        if (loginMsg) { loginMsg.className = "msg"; loginMsg.innerText = ""; }
+
+        // Rola a página para o topo do login
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
     async function solicitarCadastroFirebase() {
         const email = document.getElementById('regEmail').value.trim();
         const senha = document.getElementById('regSenha').value;
@@ -355,26 +418,23 @@
             dataCadastro: new Date().toLocaleDateString('pt-BR')
         });
 
-        const finalizarSucesso = async (texto) => {
-            msgEl.className = "msg success";
-            msgEl.innerText = texto;
-
-            // Limpa os campos do formulário
-            document.getElementById('regNome').value = "";
-            document.getElementById('regEmail').value = "";
-            document.getElementById('regTelefone').value = "";
-            document.getElementById('regSenha').value = "";
-
-            // Reseta a barra de força da senha
-            document.getElementById('strengthProgress').style.width = '0%';
-            document.getElementById('strengthHint').innerText = 'Digite uma senha forte.';
+        const finalizarSucesso = async () => {
+            // Limpa os campos
+            limparFormularioCadastro();
 
             // Desloga o cliente para não bugar a sessão
             try { await window.fbSignOut(window.fbAuth); } catch (e) {}
 
-            setTimeout(() => {
-                alternarFormularioCadastro(); // Fecha o formulário
-            }, 2500);
+            // Esconde o formulário e mostra a tela de confirmação
+            document.getElementById('formCadastroContainer').classList.add('hidden');
+            document.getElementById('btnToggleCadastro').innerText = 'Novo Cadastro (Clique para abrir)';
+            document.getElementById('cadastroEnviadoContainer').classList.remove('hidden');
+            const msgElTop = document.getElementById('regMsg');
+            if (msgElTop) { msgElTop.className = "msg"; msgElTop.innerText = ""; }
+
+            // Rola até a mensagem de confirmação
+            const conf = document.getElementById('cadastroEnviadoContainer');
+            if (conf && conf.scrollIntoView) conf.scrollIntoView({ behavior: 'smooth', block: 'center' });
         };
 
         try {
@@ -403,7 +463,7 @@
                     if (!snap.exists()) {
                         // Conta existia só no Auth: recria o registro como Pendente
                         await window.fbSet(userRef, dadosUsuario(uid));
-                        await finalizarSucesso("Solicitação enviada com sucesso! Aguarde aprovação do administrador.");
+                        await finalizarSucesso();
                     } else {
                         const status = snap.val().status;
                         await window.fbSignOut(window.fbAuth);
@@ -427,7 +487,7 @@
                 throw dbError;
             }
 
-            await finalizarSucesso("Solicitação enviada com sucesso! Aguarde aprovação do administrador.");
+            await finalizarSucesso();
 
         } catch (error) {
             console.error('[Cadastro] Erro:', error);
