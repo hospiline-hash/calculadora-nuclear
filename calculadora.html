@@ -156,20 +156,25 @@
         }
         
         @media print {
-            @page { margin: 2cm 1cm 1.5cm 1cm; }
-            body { background: white !important; padding: 0; color: #000 !important; font-size: 12px; }
-            .card:not(.stats), button, .historico-box, .header, .chart-container, .footer-copyright { display: none !important; }
-            #print-header { display: block !important; position: fixed; top: 0; left: 0; right: 0; height: 100px; background: white; z-index: 1000; text-align: center; border-bottom: 2px solid #10b981; }
-            #print-header img { max-height: 50px; width: auto; display: inline-block; }
-            #print-header h2 { font-size: 14px; margin: 5px 0 0 0; }
-            #print-header hr { display: none; }
-            .stats { box-shadow: none !important; border: 1px solid #cbd5e1; width: 100%; margin: 0; background: #ffffff !important; border-top: 4px solid #10b981 !important; padding: 20px; color: #000 !important; margin-top: 110px; }
-            .stats h3 { border-bottom: 2px solid #10b981; padding-bottom: 10px; margin-bottom: 20px; color: #065f46 !important; }
-            #detalhes-diarios-print { display: block !important; margin-top: 20px; border-top: 1px solid #e2e8f0; padding-top: 15px; }
-            #dataConsultaPrint { display: block !important; }
+            @page { margin: 1.5cm 1cm 1.5cm 1cm; }
+            body { background: white !important; padding: 0 !important; color: #000 !important; font-size: 12px; display: block !important; }
+            body > *:not(#print-report) { display: none !important; }
+            #print-report { display: table !important; width: 100%; border-collapse: collapse; color: #000; }
+            #print-report thead { display: table-header-group; }
+            #print-report tfoot { display: table-footer-group; }
+            #print-report thead th { text-align: center; font-weight: normal; padding: 0 0 8px 0; border-bottom: 2px solid #10b981; }
+            #print-report thead img { max-height: 50px; width: auto; display: inline-block; }
+            #print-report thead h2 { font-size: 14px; margin: 5px 0 0 0; color: #1e293b; }
+            #print-report tbody td { padding: 0; vertical-align: top; }
+            #print-report tbody tr { break-inside: avoid; page-break-inside: avoid; }
+            #print-report .pr-resumo { padding-top: 12px; }
+            #print-report .pr-resumo h3 { border-bottom: 2px solid #10b981; padding-bottom: 8px; margin: 4px 0 12px 0; color: #065f46; }
+            #print-report .pr-resumo p { margin: 4px 0; }
+            #print-report .pr-titulo { padding: 12px 0 6px 0; color: #065f46; font-weight: 700; font-size: 14px; break-after: avoid; page-break-after: avoid; }
+            #print-report .pr-dia > div { margin-bottom: 0 !important; padding: 0 0 12px 0; break-inside: avoid; page-break-inside: avoid; }
             #faixaVisualizacao { display: none !important; }
-            #lista-detalhes-print > div { page-break-inside: avoid; }
         }
+        #print-report { display: none; }
         #detalhes-diarios-print { display: none; }
     </style>
 </head>
@@ -186,12 +191,6 @@
         </div>
     </div>
 </dialog>
-
-<div class="print-logo" id="print-header">
-    <img src="logo.png" alt="Logo Hospiline">
-    <h2 style="color: #1e293b; margin-top: 10px;" data-i18n="printTitle">Relatório Consolidado de Gestão - Rádio-Gestão</h2>
-    <hr style="border: 0; border-top: 1px solid #cbd5e1; margin: 15px 0;">
-</div>
 
 <div class="card">
     <div class="header"><img src="logo.png" alt="Logo Hospiline"></div>
@@ -322,17 +321,18 @@
     <div id="nomeClinicaRelatorio" style="font-size: 18px; font-weight: 700; color: var(--text-color); margin-bottom: 5px;"></div>
     <h3><span data-i18n="titleConsolidated">Relatório Consolidado</span> <span id="sync-status" class="loading">Carregando dados...</span></h3>
     <p id="avisoRetencao" data-i18n="msgRetention" style="font-size: 12px; color: var(--secondary-color); margin: -8px 0 12px;">Os dados são mantidos por 60 dias e depois são excluídos automaticamente.</p>
-    <p><strong data-i18n="lblTotalPatients">Total de Pacientes Atendidos (60 dias):</strong> <span id="stat-total">0</span></p>
+    <p><strong data-i18n="lblTotalPatients">Total de Pacientes Atendidos (60 dias):</strong> <span id="stat-total">0</span> <span class="periodo-rel" style="font-size:12px; color:var(--secondary-color);"></span></p>
     <p><strong data-i18n="lblSavedDoses">Doses Economizadas (Estimativa):</strong> <span id="stat-economia">0</span></p>
-    <p><strong data-i18n="lblOrderedSaved">Doses Pedidas e Economizadas (60 dias):</strong> <span id="stat-pedidas-econ">0</span></p>
+    <p><strong data-i18n="lblOrderedSaved">Doses Pedidas e Economizadas (60 dias):</strong> <span id="stat-pedidas-econ">0</span> <span class="periodo-rel" style="font-size:12px; color:var(--secondary-color);"></span></p>
     <p id="dataConsultaPrint" style="display: none; font-weight: 600; color: #065f46; margin-top: 10px;"></p>
     <div id="detalhes-diarios-print">
         <h4 style="color: #065f46; margin-bottom: 10px;" data-i18n="titleDailyDetails">Detalhamento Diário (Últimos 60 Dias):</h4>
         <div id="lista-detalhes-print"></div>
     </div>
     <button class="btn-success" onclick="window.print()" style="margin-top: 15px;" data-i18n="btnPrintPdf">Imprimir / Salvar Resumo (PDF)</button>
-    <button class="btn-danger" id="btnZerarHistorico" onclick="zerarBancoNuvem()" style="margin-top: 10px;" data-i18n="btnClearHistory">Zerar / Limpar Histórico Antigo</button>
 </div>
+
+<table id="print-report"></table>
 
 <div class="footer-copyright" data-i18n="footerCopyright">Copyright © 2026 Hospiline. Todos os direitos Reservados - Versão 4.14.0</div>
 
@@ -361,7 +361,7 @@
             lblFullList: "Lista Completa (Clique em um paciente para Alterar ou Excluir):", msgWaitingData: "Aguardando inserção de dados dos pacientes...",
             titleChart: "Curva do Decaimento e Reposições", legendChart: "🔴 <b>Bolas Vermelhas:</b> Pacientes (Mostra peso, dose aplicada e atividade restante).<br>🟢 <b>Bolas Verdes:</b> Dose Aplicada no Paciente (mCi).<br>🔵 <b>Bolas Azuis (Acima):</b> Dose Estoque (Soma a Dose Automática + Resíduo Anterior).<br>🟠 <b>Bolas Laranjas (Acima):</b> Doses Extras Manuais. Clicar em qualquer área do gráfico adiciona dose extra.<br>✨ <b>Passe o mouse na linha azul:fico</b> Para ver a hora e o estoque exato.",
             titleOrderList: "Lista para Pedido (Distribuidora - TXT)", lblOrderRule: "Regra de Horário para Distribuidora:", optExactTime: "Horário Exato (Ex: 08:00, 09:00, 09:30)", optHourly: "De Hora em Hora (Antecipado / Consolidado - Ex: 09:00 (2 doses))", btnDownloadTxt: "Baixar Lista em TXT", btnPrintOrder: "Imprimir Apenas o Pedido",
-            titleConsolidated: "Relatório Consolidado", lblTotalPatients: "Total de Pacientes Atendidos (60 dias):", lblSavedDoses: "Doses Economizadas (Estimativa):", lblOrderedSaved: "Doses Pedidas e Economizadas (60 dias):", titleDailyDetails: "Detalhamento Diário (Últimos 60 Dias):", btnPrintPdf: "Imprimir / Salvar Resumo (PDF)", btnClearHistory: "Zerar / Limpar Histórico Antigo",
+            titleConsolidated: "Relatório Consolidado", lblTotalPatients: "Total de Pacientes Atendidos (60 dias):", lblSavedDoses: "Doses Economizadas (Estimativa):", lblOrderedSaved: "Doses Pedidas e Economizadas (60 dias):", titleDailyDetails: "Detalhamento Diário (Últimos 60 Dias):", btnPrintPdf: "Imprimir / Salvar Resumo (PDF)",
             footerCopyright: "Copyright © 2026 Hospiline. Todos os direitos Reservados - Versão 4.14.0", btnCancel: "Cancelar", btnOk: "OK", btnDarkMode: "🌙 Escuro", btnLightMode: "☀️ Claro",
             saving: "(Salvando...)", saved: "(Salvo na nuvem)", typing: "(Digitando...)", synchronized: "(Sincronizado)", loading: "Carregando dados...", errSave: "(Erro ao salvar)", errLoad: "(Erro ao carregar)",
             savingsText: "Fator: {fator} (Economia de {val}% da dose)", increaseText: "Fator: {fator} (Aumento de {val}% da dose)", standardDoseText: "Factor: 1.00 (Dose Padrão)",
@@ -379,7 +379,7 @@
             lblFullList: "Lista Completa (Haga clic en un paciente para Editar o Eliminar):", msgWaitingData: "Esperando ingreso de datos de pacientes...",
             titleChart: "Curva de Decaimiento y Reposiciones", legendChart: "🔴 <b>Bolas Rojas:</b> Pacientes (Muestra peso, dosis aplicada y actividad restante).<br>🟢 <b>Bolas Verdes:</b> Dosis Aplicada en el Paciente (mCi).<br>🔵 <b>Bolas Azules (Arriba):</b> Dosis Stock.<br>🟠 <b>Bolas Naranjas (Arriba):</b> Dosis Extras Manuales.<br>✨ <b>Pase el cursor sobre la línia azul:</b> Para ver hora y stock exacto.",
             titleOrderList: "Lista para Pedido (Distribuidora - TXT)", lblOrderRule: "Regra de Horario para Distribuidora:", optExactTime: "Horario Exacto", optHourly: "Cada Hora (Consolidado)", btnDownloadTxt: "Descargar Lista en TXT", btnPrintOrder: "Imprimir Solo Pedido",
-            titleConsolidated: "Informe Consolidado", lblTotalPatients: "Total de Pacientes Atendidos (60 días):", lblSavedDoses: "Dosis Ahorradas (Estimación):", lblOrderedSaved: "Dosis Pedidas y Ahorradas (60 días):", titleDailyDetails: "Detalle Diario (Últimos 60 Días):", btnPrintPdf: "Imprimir / Guardar Resumen (PDF)", btnClearHistory: "Borrar / Limpiar Historial Antiguo",
+            titleConsolidated: "Informe Consolidado", lblTotalPatients: "Total de Pacientes Atendidos (60 días):", lblSavedDoses: "Dosis Ahorradas (Estimación):", lblOrderedSaved: "Dosis Pedidas y Ahorradas (60 días):", titleDailyDetails: "Detalle Diario (Últimos 60 Días):", btnPrintPdf: "Imprimir / Guardar Resumen (PDF)",
             footerCopyright: "Copyright © 2026 Hospiline. Todos los derechos reservados - Versão 4.14.0", btnCancel: "Cancelar", btnOk: "Aceptar", btnDarkMode: "🌙 Oscuro", btnLightMode: "☀️ Claro",
             saving: "(Guardando...)", saved: "(Guardado en la nube)", typing: "(Escribiendo...)", synchronized: "(Sincronizado)", loading: "Cargando datos...", errSave: "(Error al guardar)", errLoad: "(Error al cargar)",
             savingsText: "Factor: {fator} (Ahorro de {val}% de la dosis)", increaseText: "Factor: {fator} (Aumento de {val}% de la dosis)", standardDoseText: "Factor: 1.00 (Dosis Estándar)",
@@ -411,7 +411,7 @@
         faixa.appendChild(txt); faixa.appendChild(btn);
         document.body.insertBefore(faixa, document.body.firstChild);
         ['radiofarmaco', 'meiaVidaCustom', 'razaoRotina', 'razaoRIA', 'dosePadraoLote'].forEach(id => { const el = document.getElementById(id); if (el) el.disabled = true; });
-        ['blocoAdicionarRapido', 'btnSalvarPadrao', 'btnZerarHistorico', 'btnSairCliente'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; });
+        ['blocoAdicionarRapido', 'btnSalvarPadrao', 'btnSairCliente'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; });
     }
 
     function alternarTema() {
@@ -569,21 +569,9 @@
         finally { estado.salvando = false; }
     }
 
-    async function zerarBancoNuvem() {
-        if (window.modoVisualizacao) return;
-        const res = await abrirDialogo({ titulo: 'Zerar Histórico', mensagem: 'ATENÇÃO: Esta ação irá apagar todo o histórico de pacientes da SUA clínica.\n\nPara confirmar, digite ZERAR:', inputs: [{ placeholder: 'Digite ZERAR' }] });
-        if (!res.confirmado) return;
-        if ((res.valores[0] || '').trim().toUpperCase() !== 'ZERAR') { alert("Palavra incorreta. Operação cancelada."); return; }
-        let configGlobalTemp = estado.banco.configuracoesGlobais; let idiomaGlobalTemp = estado.banco.idiomaGlobal; let temaTemp = temaEscuro;
-        estado.banco = { historicoDias: {}, idiomaGlobal: idiomaGlobalTemp || 'pt', configuracoesGlobais: configGlobalTemp || {}, temaEscuro: temaTemp };
-        estado.cache.reposicoesExtras = {}; estado.cache.overridesAuto = {};
-        try { await window.fbSet(getBancoRef(), estado.banco); document.getElementById('listaPacientes').value = ""; processarSimulacaoCompleta(); atualizarRelatorioConsolidado(); alert("Histórico limpo com sucesso!"); }
-        catch (error) { alert("Erro ao limpar dados."); }
-    }
-
     function atualizarRelatorioConsolidado() {
         let simulouTemporario = false; let somaPedidasDias = 0; let somaEconomiaDosesDias = 0;
-        let totalPacientes = 0; let totalEconomia = 0; let listaDetalhesHTML = "";
+        let totalPacientes = 0; let totalEconomia = 0; let listaDetalhesHTML = ""; const diasHTML = []; let dataPrimeira = null; let dataUltima = null;
         const dataConsulta = document.getElementById('filtroData').value;
         const dataRef = dataConsulta ? new Date(dataConsulta + 'T00:00:00') : new Date(); dataRef.setHours(0, 0, 0, 0);
         if (estado.banco && estado.banco.historicoDias) {
@@ -597,6 +585,7 @@
             datasValidas.forEach(dataStr => {
                 let dia = estado.banco.historicoDias[dataStr];
                 if (dia && dia.textoPacientes) {
+                    if (!dataPrimeira) dataPrimeira = dataStr; dataUltima = dataStr;
                     let linhas = dia.textoPacientes.split(/(?=\s\d{1,2}:\d{2})|\n/).map(l => l.trim()).filter(l => l !== '');
                     let qtdDia = linhas.length; totalPacientes += qtdDia;
                     let fator = parseFloat(dia.fatorSubtle) || 0.667; let dosePadraoDia = parseFloat(dia.dosePadraoLote) || 10;
@@ -618,7 +607,8 @@
                     linhas.forEach(l => { let parsed = parseLinhaPaciente(l); if (parsed) { let txtExame = parsed.exame ? ` - <b>Exame:</b> ${parsed.exame}` : ''; let txtAlt = parsed.altura ? ` - <b>Altura:</b> ${fmtAltura(parsed.altura)} m` : ''; let txtRia = parsed.riaCustom ? ` - <b>RIA:</b> ${parsed.riaCustom}` : ''; pacientesDetalheHtml += `<div style="font-size: 12px; margin-left: 15px; color: var(--text-color);">• ${parsed.horaStr} - Peso: ${parsed.peso} kg${txtAlt}${txtExame}${txtRia}</div>`; } });
                     let destaque = (dataStr === dataConsulta) ? ' style="background:#dcfce7; padding:6px; border-radius:4px; color:#065f46;"' : '';
                     let infoDia = `<span style="font-weight: normal; font-size: 13px; color: #475569; margin-left: 8px;">(${pedidosDiaExato} doses pedidas | Economia: ${economiaDiaExato} doses)</span>`;
-                    listaDetalhesHTML += `<div${destaque} style="margin-bottom: 12px;">• <b>${dataStr}</b> - ${qtdDia} ${i18n[idiomaAtual].patientsAttended} ${infoDia}:<br>${pacientesDetalheHtml}</div>`;
+                    const blocoDia = `<div${destaque} style="margin-bottom: 12px;">• <b>${dataStr}</b> - ${qtdDia} ${i18n[idiomaAtual].patientsAttended} ${infoDia}:<br>${pacientesDetalheHtml}</div>`;
+                    diasHTML.push(blocoDia); listaDetalhesHTML += blocoDia;
                 }
             });
         }
@@ -627,9 +617,39 @@
         document.getElementById('stat-economia').innerText = totalEconomia.toFixed(1) + " mCi";
         const elPedEcon = document.getElementById('stat-pedidas-econ'); if (elPedEcon) { elPedEcon.innerText = `${somaPedidasDias} ${idiomaAtual === 'es' ? 'pedidas' : 'pedidas'} - ${somaEconomiaDosesDias} ${idiomaAtual === 'es' ? 'ahorradas' : 'economizadas'}`; }
         document.getElementById('lista-detalhes-print').innerHTML = listaDetalhesHTML || i18n[idiomaAtual].noRecords;
+        const fmtBR = d => d.split('-').reverse().join('/');
+        const periodoTxt = dataPrimeira ? `(${fmtBR(dataPrimeira)} ${idiomaAtual === 'es' ? 'al' : 'a'} ${fmtBR(dataUltima)})` : '';
+        document.querySelectorAll('.periodo-rel').forEach(el => { el.innerText = periodoTxt; });
+        montarRelatorioImpressao(diasHTML, periodoTxt, totalPacientes, totalEconomia, somaPedidasDias, somaEconomiaDosesDias, dataConsulta);
         const dataConsultaPrint = document.getElementById('dataConsultaPrint');
         if (dataConsultaPrint) { if (dataConsulta) { dataConsultaPrint.innerText = `Data consultada: ${dataConsulta.split('-').reverse().join('/')}`; dataConsultaPrint.style.display = 'block'; } else { dataConsultaPrint.style.display = 'none'; } }
     }
+
+    // Monta a versao de impressao: cabecalho (logo + titulo) em <thead>, repetido em toda pagina,
+    // e cada data em uma linha propria que nunca e dividida entre duas paginas.
+    function montarRelatorioImpressao(diasHTML, periodoTxt, totalPacientes, totalEconomia, pedidas, economizadas, dataConsulta) {
+        const tb = document.getElementById('print-report'); if (!tb) return;
+        const t = i18n[idiomaAtual]; const es = idiomaAtual === 'es';
+        const per = periodoTxt ? ` <span style="font-size:11px; color:#475569;">${periodoTxt}</span>` : '';
+        const consulta = dataConsulta ? `<p style="font-weight:600; color:#065f46;">${es ? 'Fecha consultada' : 'Data consultada'}: ${dataConsulta.split('-').reverse().join('/')}</p>` : '';
+        const nome = (document.getElementById('nomeClinicaRelatorio') || {}).innerText || '';
+        let h = `<thead><tr><th><img src="logo.png" alt="Logo Hospiline"><h2>${t.printTitle}</h2></th></tr></thead><tbody>`;
+        h += `<tr><td class="pr-resumo"><div id="nomeClinicaPrint" style="font-size:18px; font-weight:700;">${nome}</div>`
+           + `<h3>${t.titleConsolidated}</h3>`
+           + `<p style="font-size:11px; color:#475569;">${t.msgRetention}</p>`
+           + `<p><strong>${t.lblTotalPatients}</strong> ${totalPacientes}${per}</p>`
+           + `<p><strong>${t.lblSavedDoses}</strong> ${totalEconomia.toFixed(1)} mCi</p>`
+           + `<p><strong>${t.lblOrderedSaved}</strong> ${pedidas} ${es ? 'pedidas' : 'pedidas'} - ${economizadas} ${es ? 'ahorradas' : 'economizadas'}${per}</p>`
+           + `${consulta}</td></tr>`;
+        h += `<tr><td class="pr-titulo">${t.titleDailyDetails}</td></tr>`;
+        h += diasHTML.length ? diasHTML.map(d => `<tr class="pr-dia"><td>${d}</td></tr>`).join('') : `<tr><td>${t.noRecords}</td></tr>`;
+        h += '</tbody>';
+        tb.innerHTML = h;
+    }
+    window.addEventListener('beforeprint', () => {
+        const orig = document.getElementById('nomeClinicaRelatorio'); const dest = document.getElementById('nomeClinicaPrint');
+        if (orig && dest) dest.innerText = orig.innerText;
+    });
 
     window.onload = function() {
         const hojeStr = obterDataAtualStr(); document.getElementById('dataInsercao').value = hojeStr; document.getElementById('filtroData').value = hojeStr;
